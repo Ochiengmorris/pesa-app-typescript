@@ -5,7 +5,6 @@ import TransactionRow from "@/components/TransactionRow";
 import { icons, images } from "@/constants";
 import { Routes } from "@/constants/Routes";
 import { Transaction, useAuthStore } from "@/context/store/AuthStore";
-import { usePushNotifications } from "@/hooks/UsePushNotifications";
 import { formatDate } from "@/utils/FormatDate";
 import FormatMoney from "@/utils/FormatMoney";
 import isRecentTransaction from "@/utils/RecentTransaction";
@@ -21,19 +20,12 @@ import {
   View,
 } from "react-native";
 const HomePage = () => {
-  const { user, fetchData, transactions, setExpoPushToken } = useAuthStore();
-  const { expoPushToken } = usePushNotifications();
   const segments = useSegments();
+  const { user, fetchData, transactions } = useAuthStore()
   const [isHome, setIsHome] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction>();
-
-  useEffect(() => {
-    if (expoPushToken?.data) {
-      setExpoPushToken(expoPushToken?.data);
-    }
-  }, [expoPushToken?.data]);
 
   const route = segments.join("/");
   useEffect(() => {
@@ -54,7 +46,7 @@ const HomePage = () => {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await fetchData();
+      await fetchData({ silent: true })
     } catch (error) {
       console.error("Failed to refresh data:", error);
     }

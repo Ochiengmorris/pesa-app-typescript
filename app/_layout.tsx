@@ -5,7 +5,7 @@ import "react-native-gesture-handler";
 import "react-native-reanimated";
 
 import { useAuthStore } from "@/context/store/AuthStore";
-
+import "@/lib/notifications";
 import { AlertProvider } from "@/context/AlertProvider";
 import "@/global.css";
 import useLoadToken from "@/hooks/UseLoadToken";

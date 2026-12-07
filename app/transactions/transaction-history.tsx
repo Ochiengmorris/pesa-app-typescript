@@ -1,7 +1,7 @@
 import { Transaction, useAuthStore } from "@/context/store/AuthStore";
 import FormatMoney from "@/utils/FormatMoney";
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import {
   FlatList,
   Image,
@@ -25,12 +25,31 @@ const AllTransactions = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction>();
 
+    const { open } = useLocalSearchParams<{ open?: string }>();
+  const handledOpen = useRef<string>();
+  const refreshedFor = useRef<string>();
+
+  useEffect(() => {
+    if (!open || handledOpen.current === open) return;
+
+    const found = transactions?.find((t) => t.id === open);
+    if (found) {
+      handledOpen.current = open;
+      setSelectedTransaction(found);
+      setModalVisible(true);
+    } else if (refreshedFor.current !== open) {
+      // Not loaded yet (for example a brand-new transaction): fetch once.
+      refreshedFor.current = open;
+      void fetchData({ silent: true });
+    }
+  }, [open, transactions, fetchData]);
+
   const filteredData = transactions || [];
 
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await fetchData();
+     await fetchData({ silent: true })
     } catch (error) {
       console.error("Failed to refresh data:", error);
     }

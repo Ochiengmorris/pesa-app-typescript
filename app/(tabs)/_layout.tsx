@@ -1,4 +1,5 @@
 import { icons } from "@/constants";
+import { usePushNotifications } from "@/hooks/UsePushNotifications";
 import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Image, Text, View } from "react-native";
@@ -31,6 +32,7 @@ const TabIcon = ({ icon, color, name, focused }: TabIconProps) => {
 };
 
 const TabsLayout = () => {
+   usePushNotifications();
   return (
     <>
       <Tabs

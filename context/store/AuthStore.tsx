@@ -1,4 +1,5 @@
 import * as SecureStore from "expo-secure-store";
+import * as Notifications from "expo-notifications";
 import { create } from "zustand";
 
 import {
@@ -31,11 +32,7 @@ export interface TransactionParty {
   username: string;
 }
 
-export type TransactionStatus =
-  | "pending"
-  | "completed"
-  | "failed"
-  | "rejected";
+export type TransactionStatus = "pending" | "completed" | "failed" | "rejected";
 
 export interface Transaction {
   id: string;
@@ -101,15 +98,15 @@ interface AuthStore {
     password: string;
   }) => Promise<ApiResult<AuthResponse>>;
   verifyEmail: (code: string) => Promise<ApiResult<VerifyResponse>>;
-    resendVerification: () => Promise<ApiResult<MessageResponse>>;
+  resendVerification: () => Promise<ApiResult<MessageResponse>>;
   login: (params: {
     email: string;
     password: string;
   }) => Promise<ApiResult<AuthResponse>>;
-  
+
   logout: () => Promise<void>;
   /** Reloads profile + transactions. Resolves false if it failed. */
-  fetchData: () => Promise<boolean>;
+  fetchData: (options?: { silent?: boolean }) => Promise<boolean>;
   sendMoney: (params: {
     amount: number;
     receiverPhone: string;
@@ -178,7 +175,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
             email: email.trim(),
             phone: normalizePhone(phone),
             password,
-          })
+          }),
         );
         if (result.status === "SUCCESS") await startSession(result.data);
         return result;
@@ -190,7 +187,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
           api.post<AuthResponse>("/user/login", {
             email: email.trim(),
             password,
-          })
+          }),
         );
         if (result.status === "SUCCESS") await startSession(result.data);
         return result;
@@ -199,7 +196,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
     verifyEmail: (code) =>
       withLoading(async () => {
         const result = await request(
-          api.post<VerifyResponse>("/user/verify-email", { code })
+          api.post<VerifyResponse>("/user/verify-email", { code }),
         );
         if (result.status === "SUCCESS") {
           set({
@@ -210,7 +207,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         return result;
       }),
 
-          resendVerification: () =>
+    resendVerification: () =>
       request(api.post<MessageResponse>("/user/resend-verification")),
 
     logout: async () => {
@@ -219,6 +216,12 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         await SecureStore.deleteItemAsync(TOKEN_KEY);
       } catch (error) {
         console.warn("Could not clear the session token", error);
+      }
+      try {
+        // Don't leave the previous user's notifications in the tray.
+        await Notifications.dismissAllNotificationsAsync();
+      } catch (error) {
+        console.warn("Could not clear notifications", error);
       }
       setAuthToken(null);
       set({
@@ -231,8 +234,9 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       });
     },
 
-    fetchData: async () => {
-      set({ isLoading: true });
+    fetchData: async (options) => {
+      const silent = options?.silent ?? false;
+      if (!silent) set({ isLoading: true });
       try {
         const [me, txs] = await Promise.all([
           api.get<{ user: User }>("/user/me"),
@@ -245,17 +249,18 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         });
         return true;
       } catch (error) {
-        if (__DEV__) console.warn("Failed to fetch data:", getErrorMessage(error));
+        if (__DEV__)
+          console.warn("Failed to fetch data:", getErrorMessage(error));
         return false;
       } finally {
-        set({ isLoading: false });
+        if (!silent) set({ isLoading: false });
       }
     },
 
     deposit: ({ amount }) =>
       withLoading(async () => {
         const result = await request(
-          api.post<DepositResponse>("/finance/deposit", { amount })
+          api.post<DepositResponse>("/finance/deposit", { amount }),
         );
         if (result.status === "SUCCESS") await get().fetchData();
         return result;
@@ -269,7 +274,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
             receiverPhone: normalizePhone(receiverPhone),
             transactionType: "wallet",
             description: description ?? "Send money",
-          })
+          }),
         );
         if (result.status === "SUCCESS") await get().fetchData();
         return result;
@@ -283,7 +288,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
             senderPhone: normalizePhone(senderPhone),
             transactionType: "wallet",
             description: description ?? "Request money",
-          })
+          }),
         );
         if (result.status === "SUCCESS") await get().fetchData();
         return result;
@@ -294,7 +299,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         const result = await request(
           api.post<TransactionResponse>("/finance/approve-transaction", {
             transactionId,
-          })
+          }),
         );
         if (result.status === "SUCCESS") await get().fetchData();
         return result;
@@ -305,7 +310,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         const result = await request(
           api.post<MessageResponse>("/finance/reject-transaction", {
             transactionId,
-          })
+          }),
         );
         if (result.status === "SUCCESS") await get().fetchData();
         return result;

@@ -1,114 +1,79 @@
-import { useEffect, useRef, useState } from "react";
-
-import * as Device from "expo-device";
+import { useAuthStore } from "@/context/store/AuthStore";
+import { api, getErrorMessage } from "@/lib/api";
+import { registerForPushNotificationsAsync } from "@/lib/notifications";
 import * as Notifications from "expo-notifications";
+import { router } from "expo-router";
+import { useEffect } from "react";
+import { AppState } from "react-native";
 
-import { api } from "@/lib/api";
-import Constants from "expo-constants";
-import { Alert, Platform } from "react-native";
+// Survives re-mounts, so a tap is only acted on once.
+let lastHandledResponseId: string | undefined;
 
-export interface PushNotificationState {
-  notification?: Notifications.Notification;
-  expoPushToken?: Notifications.ExpoPushToken;
-}
+export function usePushNotifications() {
+  const setExpoPushToken = useAuthStore((s) => s.setExpoPushToken);
+  const fetchData = useAuthStore((s) => s.fetchData);
 
-export const usePushNotifications = (): PushNotificationState => {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowAlert: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
-
-  const [expoPushToken, setExpoPushToken] = useState<
-    Notifications.ExpoPushToken | undefined
-  >();
-
-  const [notification, setNotification] = useState<
-    Notifications.Notification | undefined
-  >();
-
-  const notificationListener = useRef<Notifications.Subscription | undefined>();
-  const responseListener = useRef<Notifications.Subscription | undefined>();
-
-  async function registerForPushNotificationsAsync() {
-    let token;
-
-    if (Device.isDevice) {
-      const { status: existingStatus } =
-        await Notifications.getPermissionsAsync();
-
-      let finalStatus = existingStatus;
-
-      if (existingStatus !== "granted") {
-        const { status } = await Notifications.requestPermissionsAsync();
-        finalStatus = status;
-      }
-      if (finalStatus !== "granted") {
-        alert("Failed to get push token for push notification!");
-      }
-
-      try {
-        token = await Notifications.getExpoPushTokenAsync({
-          projectId: Constants.expoConfig?.extra?.eas?.projectId,
-        });
-      } catch (error: any) {
-        console.error("Failed to get push token:", error);
-        Alert.alert("Failed to get push token for push notification!");
-      }
-
-      if (Platform.OS === "android") {
-        Notifications.setNotificationChannelAsync("default", {
-          name: "default",
-          importance: Notifications.AndroidImportance.MAX,
-          vibrationPattern: [0, 250, 250, 250],
-          lightColor: "#FF231F7C",
-        });
-      }
-
-      if (token) {
-        const tokenData = token.data; // Extract the token data
-        // send notification token to backend
-        try {
-         await api.post("/user/pushtoken", { token: tokenData });
-        } catch (error) {
-          console.error("Failed to send push token to backend:", error);
-        }
-      }
-
-      return token;
-    } else {
-      console.log("ERROR", "Must use physical device for Push Notifications");
-    }
-  }
-
+  // 1. Register this device for the signed-in user.
   useEffect(() => {
-    registerForPushNotificationsAsync().then((token) => {
+    let cancelled = false;
+
+    (async () => {
+      const token = await registerForPushNotificationsAsync();
+      if (!token || cancelled) return;
+
+      if (__DEV__) console.log("Expo push token:", token);
       setExpoPushToken(token);
-    });
-
-    notificationListener.current =
-      Notifications.addNotificationReceivedListener((notification) => {
-        setNotification(notification);
-      });
-
-    responseListener.current =
-      Notifications.addNotificationResponseReceivedListener((response) => {
-        console.log(response);
-      });
+      try {
+        await api.post("/user/pushtoken", { token });
+      } catch (error) {
+        console.warn("Could not save the push token:", getErrorMessage(error));
+      }
+    })();
 
     return () => {
-      if (notificationListener.current) {
-        Notifications.removeNotificationSubscription(
-          notificationListener.current
-        );
-      }
-      if (responseListener.current) {
-        Notifications.removeNotificationSubscription(responseListener.current);
-      }
+      cancelled = true;
     };
-  }, []);
+  }, [setExpoPushToken]);
 
-  return { notification, expoPushToken };
-};
+  // 2. A notification arrived while the app is open: refresh balance + history.
+  useEffect(() => {
+    const subscription = Notifications.addNotificationReceivedListener(() => {
+      void fetchData({ silent: true });
+    });
+    return () => subscription.remove();
+  }, [fetchData]);
+
+  // 3. The app came back to the foreground: refresh.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void fetchData({ silent: true });
+    });
+    return () => subscription.remove();
+  }, [fetchData]);
+
+  // 4. The user tapped a notification (also covers a cold start).
+  const lastResponse = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!lastResponse) return;
+    if (lastResponse.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
+      return;
+    }
+
+    const responseId = lastResponse.notification.request.identifier;
+    if (responseId === lastHandledResponseId) return;
+    lastHandledResponseId = responseId;
+
+    const data = lastResponse.notification.request.content.data as
+      | { id?: string }
+      | undefined;
+
+    if (data?.id) {
+      router.push({
+        pathname: "/transactions/transaction-history",
+        params: { open: data.id },
+      });
+    } else {
+      router.push("/transactions/transaction-history");
+    }
+  }, [lastResponse]);
+}

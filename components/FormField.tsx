@@ -1,3 +1,5 @@
+import { NeoBox } from "@/components/NeoBox";
+import { colors } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
@@ -31,46 +33,71 @@ const FormField = ({
   otherStyles,
   fieldIcon,
   errorMessage,
+  onFocus,
+  onBlur,
   ...props
 }: FormFieldProps) => {
   const [showPassword, setShowPassword] = useState(false);
+  const [focused, setFocused] = useState(false);
   const isPassword = type === "password";
 
+  const shadowColor = errorMessage
+    ? colors.rose
+    : focused
+    ? colors.brand
+    : colors.ink;
+
   return (
-    <View className={`space-y-2 ${otherStyles ?? ""}`}>
-      <Text className="text-base mb-2 text-gray-700 font-pmedium">{title}</Text>
-      <View
-        className={`border-2 ${
-          errorMessage ? "border-red-500/60" : "border-gray-200/30"
-        } w-full h-16 px-4 bg-primary rounded-2xl focus:border-secondary items-center flex-row`}
+    <View className={otherStyles ?? ""}>
+      <Text className="text-base mb-2 text-ink font-psemibold">{title}</Text>
+
+      <NeoBox
+        radius={16}
+        offset={3}
+        shadowColor={shadowColor}
+        bg={focused ? colors.brandLight : colors.white}
+        contentClassName="h-16 px-4 flex-row items-center"
       >
         {fieldIcon && (
-          <Ionicons
-            name={fieldIcon}
-            className="mr-2"
-            size={18}
-            color={"#752fce"}
-          />
+          <View className="mr-3">
+            <Ionicons name={fieldIcon} size={20} color={colors.ink} />
+          </View>
         )}
 
         <TextInput
-          className="flex-1 text-black font-psemibold text-base"
+          className="flex-1 text-ink font-pmedium text-base"
           value={value}
           placeholder={placeholder}
-          placeholderTextColor={"#7b7b8b"}
+          placeholderTextColor={colors.muted}
           onChangeText={handleChangeText}
           secureTextEntry={isPassword && !showPassword}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
           {...props}
         />
 
         {isPassword && (
-          <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-            <Ionicons name={!showPassword ? "eye" : "eye-off"} size={18} />
+          <TouchableOpacity
+            onPress={() => setShowPassword(!showPassword)}
+            hitSlop={10}
+          >
+            <Ionicons
+              name={showPassword ? "eye-off" : "eye"}
+              size={20}
+              color={colors.ink}
+            />
           </TouchableOpacity>
         )}
-      </View>
+      </NeoBox>
+
       {!!errorMessage && (
-        <Text className="text-red-600 text-sm font-pregular mt-1">
+        <Text className="text-rose text-sm font-pmedium mt-2">
           {errorMessage}
         </Text>
       )}

@@ -4,12 +4,14 @@ import { images } from "@/constants";
 import { Transaction, useAuthStore, User } from "@/context/store/AuthStore";
 import { formatDate } from "@/utils/FormatDate";
 import FormatMoney from "@/utils/FormatMoney";
-import React from "react";
+import { describeTransaction } from "@/utils/transactionDisplay";
+import React, { useState } from "react";
 import {
+  Alert,
   Image,
   Modal,
   ScrollView,
-  StyleSheet,
+  Share,
   Text,
   TouchableOpacity,
   View,
@@ -22,6 +24,14 @@ type ModalProps = {
   setModalVisible: (visible: boolean) => void;
 };
 
+const badgeStyles: Record<Transaction["status"], { box: string; text: string }> =
+  {
+    completed: { box: "bg-green-200/40", text: "text-green-700" },
+    pending: { box: "bg-yellow-200/50", text: "text-yellow-800" },
+    rejected: { box: "bg-red-200/50", text: "text-red-700" },
+    failed: { box: "bg-red-200/50", text: "text-red-700" },
+  };
+
 export default function FullPageModal({
   data,
   user,
@@ -29,36 +39,51 @@ export default function FullPageModal({
   setModalVisible,
 }: ModalProps) {
   const { isLoading, approveTransaction, rejectTransaction } = useAuthStore();
+  const [busy, setBusy] = useState(false);
 
-  const handleAccept = async () => {
-    // Logic to accept the transaction
-    try {
-      const response = await approveTransaction({
-        transactionId: data._id,
-      });
-      // console.log(response);
-    } catch (error) {
-      console.error(error);
-    } finally {
+  const info = describeTransaction(data, user?.id);
+  const badge = badgeStyles[data.status];
+  // Only the payer (the "sender" of a pending request) can respond to it.
+  const canRespond = data.status === "pending" && data.senderId === user?.id;
+
+  const respond = async (action: "approve" | "reject") => {
+    if (busy) return;
+    setBusy(true);
+    const result =
+      action === "approve"
+        ? await approveTransaction({ transactionId: data.id })
+        : await rejectTransaction({ transactionId: data.id });
+    setBusy(false);
+
+    if (result.status === "SUCCESS") {
       setModalVisible(false);
+      Alert.alert(
+        action === "approve" ? "Payment sent" : "Request declined",
+        result.data.message
+      );
+    } else {
+      // e.g. "You have Insufficient funds. Top Up to continue"
+      Alert.alert("Error", result.message);
     }
   };
 
-  const handleReject = async () => {
-    // Logic to reject the transaction
+  const handleShare = async () => {
     try {
-      const response = await rejectTransaction({
-        transactionId: data._id,
+      await Share.share({
+        message: [
+          "Pesapp receipt",
+          `${info.headline}: KES ${FormatMoney(data.amount, 2)}`,
+          `From: ${info.fromName}`,
+          `To: ${info.toName}`,
+          `Reference: ${data.referenceId}`,
+          `Date: ${formatDate(data.transactionDate)}`,
+          `Status: ${info.statusText}`,
+        ].join("\n"),
       });
-      // console.log(response);
     } catch (error) {
-      console.error(error);
-    } finally {
-      setModalVisible(false);
+      console.warn("Share failed", error);
     }
   };
-
-  const senderUsername = data.sender?.username || "Unknown Sender";
 
   return (
     <Modal
@@ -79,10 +104,7 @@ export default function FullPageModal({
 
             {/* Transaction Info */}
             <View className="flex items-center gap-2 mt-14">
-              <Text className="font-psemibold">
-                You {user?.email === data.receiver.email ? "Received" : "Sent"}{" "}
-                :
-              </Text>
+              <Text className="font-psemibold">{info.headline}:</Text>
               <View className="w-16 h-16 rounded-full overflow-hidden">
                 <Image
                   source={images.profile_male}
@@ -91,11 +113,11 @@ export default function FullPageModal({
                 />
               </View>
               <Text className="font-psemibold text-3xl">
-                {FormatMoney(data.amount)}.00 KES
+                {FormatMoney(data.amount, 2)} KES
               </Text>
-              <View className="px-3 py-1 rounded-xl bg-green-200/40">
-                <Text className="font-pmedium text-green-700">
-                  {data.status}
+              <View className={`px-3 py-1 rounded-xl ${badge.box}`}>
+                <Text className={`font-pmedium ${badge.text}`}>
+                  {info.statusText}
                 </Text>
               </View>
             </View>
@@ -103,51 +125,61 @@ export default function FullPageModal({
             {/* Details Section */}
             <View className="mt-5 bg-secondary-200 flex gap-6 px-4 pt-6 pb-4 rounded-xl">
               {[
-                { label: "Type", value: "Send Money" },
-                { label: "From", value: senderUsername },
-                { label: "To", value: data.receiver.email },
+                { label: "Type", value: info.typeLabel },
+                { label: "From", value: info.fromName },
+                { label: "To", value: info.toName },
                 { label: "Transaction ID", value: data.referenceId },
                 { label: "Date", value: formatDate(data.transactionDate) },
-                { label: "Status", value: data.status },
-              ].map((item, index) => (
+                { label: "Status", value: info.statusText },
+              ].map((item) => (
                 <View
-                  key={index}
+                  key={item.label}
                   className="flex flex-row items-center justify-between"
                 >
                   <Text className="font-pmedium text-gray-500">
                     {item.label}:
                   </Text>
-                  <Text className="font-pmedium text-gray-500">
+                  <Text
+                    className="font-pmedium text-gray-500 flex-1 text-right ml-4"
+                    numberOfLines={1}
+                  >
                     {item.value}
                   </Text>
                 </View>
               ))}
 
-              {/* Accept/Reject Buttons for Pending Transactions */}
-              {data?.status === "pending" &&
-                user?.username === senderUsername && (
-                  <View className="mt-4 space-y-2 flex-row gap-4">
-                    <TouchableOpacity
-                      onPress={handleReject}
-                      className="flex-1 flex-row items-center justify-center gap-2 px-4 py-2 rounded-xl bg-red-500"
-                    >
-                      <Text className="font-pmedium text-white">Reject</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={handleAccept}
-                      className="flex-1 flex-row items-center justify-center gap-2 px-4 py-2 rounded-xl bg-green-500"
-                    >
-                      <Text className="font-pmedium text-white">Accept</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
+              {/* Accept/Reject for a pending request addressed to this user */}
+              {canRespond && (
+                <View className="mt-4 space-y-2 flex-row gap-4">
+                  <TouchableOpacity
+                    onPress={() => respond("reject")}
+                    disabled={busy}
+                    className={`flex-1 flex-row items-center justify-center gap-2 px-4 py-2 rounded-xl bg-red-500 ${
+                      busy ? "opacity-50" : ""
+                    }`}
+                  >
+                    <Text className="font-pmedium text-white">Reject</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => respond("approve")}
+                    disabled={busy}
+                    className={`flex-1 flex-row items-center justify-center gap-2 px-4 py-2 rounded-xl bg-green-500 ${
+                      busy ? "opacity-50" : ""
+                    }`}
+                  >
+                    <Text className="font-pmedium text-white">Accept</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
 
-              {/* Share Receipt Button */}
+              {data.status === "pending" && !canRespond && (
+                <Text className="text-center font-pmedium text-yellow-800">
+                  Waiting for the other person to respond.
+                </Text>
+              )}
+
               <View className="mt-6">
-                <CustomButton
-                  handlePress={() => console.log("Share Receipt")}
-                  title={"Share receipt"}
-                />
+                <CustomButton handlePress={handleShare} title={"Share receipt"} />
               </View>
             </View>
           </View>
@@ -157,30 +189,3 @@ export default function FullPageModal({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    // backgroundColor: "rgba(0, 0, 0, 0.5)", // Makes background dark and transparent
-  },
-  modalContent: {
-    width: "100%",
-    height: "100%",
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    padding: 20,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalText: {
-    fontSize: 18,
-    marginBottom: 20,
-  },
-});

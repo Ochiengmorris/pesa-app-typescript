@@ -1,5 +1,5 @@
 import moment from "moment";
-const isRecentTransaction = (date: Date | undefined) => {
+const isRecentTransaction = (date: Date | string | undefined) => {
   const formattedDate = moment(date).format("YYYY-MM-DD");
   return (
     formattedDate === moment().format("YYYY-MM-DD") ||

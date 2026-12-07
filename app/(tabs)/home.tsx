@@ -1,6 +1,7 @@
 import EmptyState from "@/components/EmptyState";
 import FullPageModal from "@/components/FullPageModal";
 import MoneyCard from "@/components/MoneyCard";
+import TransactionRow from "@/components/TransactionRow";
 import { icons, images } from "@/constants";
 import { Routes } from "@/constants/Routes";
 import { Transaction, useAuthStore } from "@/context/store/AuthStore";
@@ -44,8 +45,9 @@ const HomePage = () => {
   const filteredData = useMemo(() => {
     if (!transactions) return [];
 
-    return transactions.filter((item) =>
-      isRecentTransaction(item.transactionDate)
+    return transactions.filter(
+      (item) =>
+        item.status === "pending" || isRecentTransaction(item.transactionDate),
     );
   }, [transactions]);
 
@@ -184,56 +186,16 @@ const HomePage = () => {
 
       <FlatList
         data={filteredData}
-        keyExtractor={(item) => item._id}
+        keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: 50 }}
-        renderItem={({ item }) => {
-          const senderUsername = item.sender?.username || "Unknown Sender";
-          return (
-            <TouchableOpacity
-              activeOpacity={0.5}
-              className="mx-5 flex-row justify-between items-center mb-4"
-              onPress={() => handleTransactionPress(item)}
-            >
-              <View className="flex-row justify-between items-center">
-                <View className="border border-gray-600/10 rounded-lg p-1 mr-4">
-                  <Image
-                    source={
-                      user?.email === item.receiver.email
-                        ? icons.receive
-                        : icons.send
-                    }
-                    resizeMode="contain"
-                    className="w-9 h-9"
-                    tintColor={iconTint}
-                  />
-                </View>
-                <View>
-                  <Text className="text-xl font-psemibold">
-                    {user?.email === item.receiver.email
-                      ? senderUsername
-                      : item.receiver.username}
-                  </Text>
-                  <Text className="text-xs text-gray-700 font-plight">
-                    Payment date {formatDate(item.transactionDate)}
-                  </Text>
-                </View>
-              </View>
-
-              <Text
-                className={`text-xl font-pregular ${
-                  item.status === "pending"
-                    ? "text-yellow-700/60"
-                    : user?.email === item.receiver.email
-                    ? "text-green-700/60"
-                    : "text-red-700/60"
-                }`}
-              >
-                {user?.email === item.receiver.email ? "+" : "-"}
-                {FormatMoney(Math.abs(item.amount))} KES
-              </Text>
-            </TouchableOpacity>
-          );
-        }}
+        renderItem={({ item }) => (
+          <TransactionRow
+            item={item}
+            userId={user?.id}
+            onPress={handleTransactionPress}
+            iconTint={iconTint}
+          />
+        )}
         ListEmptyComponent={
           <EmptyState
             title={"No Transactions yet"}

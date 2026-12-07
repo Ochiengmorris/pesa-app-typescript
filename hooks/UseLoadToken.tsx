@@ -1,52 +1,42 @@
-import {
-  axiosInstance,
-  TOKEN_KEY,
-  useAuthStore,
-} from "@/context/store/AuthStore";
+import { TOKEN_KEY, useAuthStore } from "@/context/store/AuthStore";
+import { setAuthToken } from "@/lib/api";
 import * as SecureStore from "expo-secure-store";
 import { jwtDecode } from "jwt-decode";
 import { useEffect } from "react";
 
 const useLoadToken = () => {
-  const setAuthState = useAuthStore((state) => state.setAuthState);
-  const setIsLoading = useAuthStore((state) => state.setIsLoading);
-  const { fetchData } = useAuthStore();
-
   useEffect(() => {
     const loadToken = async () => {
+      const { setAuthState, setIsLoading, fetchData } =
+        useAuthStore.getState();
+      const signedOut = () =>
+        setAuthState({ token: null, authenticated: false });
+
       try {
         const token = await SecureStore.getItemAsync(TOKEN_KEY);
+        if (!token) return signedOut();
 
-        if (token) {
-          const decodedToken = jwtDecode<{ exp: number }>(token);
-          const isExpired = decodedToken.exp * 1000 < Date.now();
-
-          if (isExpired) {
-            // Token expired, handle accordingly
-            console.warn("Token has expired");
-            setAuthState({ token: null, authenticated: false });
-            setIsLoading(false);
-            return;
-          }
-
-          // If token is valid, proceed
-          axiosInstance.defaults.headers.common[
-            "Authorization"
-          ] = `Bearer ${token}`;
-          await fetchData();
-          setAuthState({ token, authenticated: true });
-        } else {
-          setAuthState({ token: null, authenticated: false });
+        const { exp } = jwtDecode<{ exp: number }>(token);
+        if (exp * 1000 < Date.now()) {
+          await SecureStore.deleteItemAsync(TOKEN_KEY);
+          return signedOut();
         }
+
+        setAuthToken(token);
+        // Load the profile first so isVerified is known before navigating.
+        const loaded = await fetchData();
+        if (loaded) setAuthState({ token, authenticated: true });
+        else signedOut();
       } catch (error) {
-        console.error("Failed to load token", error);
+        console.warn("Failed to load the saved session", error);
+        signedOut();
       } finally {
         setIsLoading(false);
       }
     };
 
     loadToken();
-  }, [setAuthState, setIsLoading]);
+  }, []);
 };
 
 export default useLoadToken;

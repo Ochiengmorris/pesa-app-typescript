@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 
-import { axiosInstance } from "@/context/store/AuthStore";
+import { api } from "@/lib/api";
 import Constants from "expo-constants";
 import { Alert, Platform } from "react-native";
 
@@ -71,7 +71,7 @@ export const usePushNotifications = (): PushNotificationState => {
         const tokenData = token.data; // Extract the token data
         // send notification token to backend
         try {
-          await axiosInstance.post("/user/pushtoken", { token: tokenData });
+         await api.post("/user/pushtoken", { token: tokenData });
         } catch (error) {
           console.error("Failed to send push token to backend:", error);
         }

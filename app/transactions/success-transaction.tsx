@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import { formatDate } from "@/utils/FormatDate";
+import FormatMoney from "@/utils/FormatMoney";
 import { FontAwesome, Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -16,7 +17,7 @@ const Success = () => {
       <SafeAreaView>
         <View className="bg-primary h-full">
           <Header
-            name={"Succesful Transaction"}
+           name={parsedTransaction.status === "pending" ? "Request Sent" : "Successful Transaction"}
             to={() => router.replace("/home")}
           />
 
@@ -36,7 +37,7 @@ const Success = () => {
             </Text>
 
             <Text className="mt-5 text-center font-pbold text-3xl">
-              {parsedTransaction.amount}{" "}
+              {FormatMoney(parsedTransaction.amount, 2)}{" "}
               <Text className="text-secondary">KES</Text>
             </Text>
 
@@ -53,7 +54,7 @@ const Success = () => {
                     {parsedTransaction.sender.email}
                   </Text>
                   <Text className="font-pregular text-gray-700/60">
-                    Account 1234
+                   {parsedTransaction.sender.username}
                   </Text>
                 </View>
               </View>
@@ -70,7 +71,7 @@ const Success = () => {
                     {parsedTransaction.receiver.email}
                   </Text>
                   <Text className="font-pregular text-gray-700/60">
-                    Asseres Wallet
+                    {parsedTransaction.receiver.username}
                   </Text>
                 </View>
               </View>

@@ -24,23 +24,6 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
   const [leftAction, setLeftAction] = useState<(() => void) | undefined>();
   const [rightAction, setRightAction] = useState<(() => void) | undefined>();
 
-  const showAlert = (
-    alertTitle: string,
-    alertMessage: string,
-    leftText?: string,
-    rightText?: string,
-    leftAct?: () => void,
-    rightAct?: () => void
-  ) => {
-    setTitle(alertTitle);
-    setMessage(alertMessage);
-    setLeftActionText(leftText);
-    setRightActionText(rightText);
-    setLeftAction(() => leftAct);
-    setRightAction(() => rightAct);
-    setShowModal(true);
-  };
-
   const hideAlert = () => {
     setShowModal(false);
     setTitle("");
@@ -49,6 +32,26 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
     setRightActionText(undefined);
     setLeftAction(undefined);
     setRightAction(undefined);
+  };
+
+  const showAlert: AlertContextProps["showAlert"] = (
+    alertTitle,
+    alertMessage,
+    leftText,
+    rightText,
+    leftAct,
+    rightAct
+  ) => {
+    // With no actions given, show a single "OK" button that closes the alert.
+    const hasActions = Boolean(leftAct || rightAct);
+
+    setTitle(alertTitle);
+    setMessage(alertMessage);
+    setLeftActionText(hasActions ? leftText : "OK");
+    setRightActionText(rightText);
+    setLeftAction(() => (hasActions ? leftAct : hideAlert));
+    setRightAction(() => rightAct);
+    setShowModal(true);
   };
 
   return (

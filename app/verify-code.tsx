@@ -3,6 +3,7 @@ import Header from "@/components/Header";
 import LoadingOverlay from "@/components/LoadingOverlay";
 import { useAlert } from "@/context/AlertProvider";
 import { useAuthStore } from "@/context/store/AuthStore";
+import { useResendCode } from "@/hooks/useResendCode";
 
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +14,7 @@ import {
   Text,
   TextInput,
   TextInputKeyPressEventData,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,7 +26,21 @@ const VerifyCode = () => {
   const inputRefs = useRef<Array<TextInput | null>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleChange = (text: string, index: number) => {
+    const { seconds, isSending, resend } = useResendCode();
+
+  const handleResend = async () => {
+    const result = await resend();
+    showAlert(
+      result.ok ? "Code sent" : "Error",
+      result.message,
+      "OK",
+      "OK",
+      hideAlert
+    );
+  };
+
+    const handleChange = (rawText: string, index: number) => {
+    const text = rawText.replace(/\D/g, ""); // digits only
     let newOtp = [...otp];
 
     const allFilled = newOtp.every((digit) => digit !== "");
@@ -70,42 +86,32 @@ const VerifyCode = () => {
     }
   };
 
-  const handlePressSubmit = async () => {
+    const handlePressSubmit = async () => {
     const verificationCode = otp.join("");
 
-    if (!verificationCode) {
+    if (verificationCode.length !== 6) {
       showAlert(
         "Error",
-        "Please enter verification code",
+        "Please enter the 6-digit verification code",
         "Dismiss",
-        "Please enter",
+        "OK",
         hideAlert
       );
       return;
     }
+
     setIsSubmitting(true);
-    try {
-      const result = await verifyEmail(verificationCode);
-      if (result.status === "SUCCESS") {
-        router.replace("/home");
-      } else {
-        showAlert(
-          "Error",
-          result?.message?.message || "Something went wrong. Please try again.",
-          "Retry",
-          "Retry",
-          hideAlert
-        );
-        // Clear OTP and focus on the first input on error
-        setOtp(["", "", "", "", "", ""]);
-        inputRefs.current[0]?.focus();
-      }
-    } catch (error: any) {
-      Alert.alert("Error", error.message);
-    } finally {
-      setIsSubmitting(false);
-      setOtp(["", "", "", "", "", ""]);
+    const result = await verifyEmail(verificationCode);
+    setIsSubmitting(false);
+
+    if (result.status === "SUCCESS") {
+      router.replace("/home");
+    } else {
+      showAlert("Error", result.message, "Retry", "Retry", hideAlert);
     }
+    // Clear the boxes and refocus the first one either way.
+    setOtp(["", "", "", "", "", ""]);
+    inputRefs.current[0]?.focus();
   };
 
   return (
@@ -151,6 +157,20 @@ const VerifyCode = () => {
                 isLoading={isSubmitting}
               />
             </View>
+
+                        <TouchableOpacity
+              onPress={handleResend}
+              disabled={seconds > 0 || isSending}
+              className="mx-4 items-center"
+            >
+              <Text className="font-pmedium text-secondary underline">
+                {seconds > 0
+                  ? `Resend code in ${seconds}s`
+                  : isSending
+                  ? "Sending..."
+                  : "Didn't get a code? Resend"}
+              </Text>
+            </TouchableOpacity>
           </ScrollView>
         </View>
       </SafeAreaView>

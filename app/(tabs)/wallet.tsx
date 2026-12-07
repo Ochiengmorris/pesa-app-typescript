@@ -1,5 +1,6 @@
 import EmptyState from "@/components/EmptyState";
 import Header from "@/components/Header";
+import TransactionRow from "@/components/TransactionRow";
 import WalletCard from "@/components/WalletCard";
 import { icons } from "@/constants";
 import { Transaction, useAuthStore } from "@/context/store/AuthStore";
@@ -30,97 +31,29 @@ const WalletScreen = () => {
     switch (filter) {
       case "today":
         return transactions.filter(
-          (item) => moment(item.transactionDate).format("YYYY-MM-DD") === today
+          (item) => moment(item.transactionDate).format("YYYY-MM-DD") === today,
         );
       case "yesterday":
         return transactions.filter(
           (item) =>
-            moment(item.transactionDate).format("YYYY-MM-DD") === yesterday
+            moment(item.transactionDate).format("YYYY-MM-DD") === yesterday,
         );
       case "thisWeek":
         return transactions.filter(
           (item) =>
             moment(item.transactionDate).format("YYYY-MM-DD") >= startOfWeek &&
-            moment(item.transactionDate).format("YYYY-MM-DD") <= endOfWeek
+            moment(item.transactionDate).format("YYYY-MM-DD") <= endOfWeek,
         );
       case "thisMonth":
         return transactions.filter(
           (item) =>
             moment(item.transactionDate).format("YYYY-MM-DD") >= startOfMonth &&
-            moment(item.transactionDate).format("YYYY-MM-DD") <= endOfMonth
+            moment(item.transactionDate).format("YYYY-MM-DD") <= endOfMonth,
         );
       default:
         return transactions;
     }
   }, [filter, transactions]);
-
-  // const handleIcon = (icon) => {
-  //   switch (icon) {
-  //     case "airtime":
-  //       return require("../../../assets/icons/airtime.png");
-  //     case "bank":
-  //       return require("../../../assets/icons/bank.png");
-  //     case "card":
-  //       return require("../../../assets/icons/card.png");
-  //     case "data":
-  //       return require("../../../assets/icons/data.png");
-  //     case "mobile":
-  //       return require("../../../assets/icons/mobile.png");
-  //     case "transfer":
-  //       return require("../../../assets/icons/transfer.png");
-  //     case "wallet":
-  //       return require("../../../assets/icons/wallet.png");
-  //     default:
-  //       return require("../../../assets/icons/wallet.png");
-  //   }
-  // };
-
-  const RenderTransactionItem = React.memo(
-    ({ item }: { item: Transaction }) => {
-      const senderUsername = item.sender?.username || "Unknown Sender";
-      return (
-        <TouchableOpacity className="mx-5 flex-row justify-between items-center mb-4">
-          <View className="flex-row justify-between items-center">
-            <View className="border border-gray-600/10 rounded-lg p-1 mr-4">
-              <Image
-                source={
-                  user?.email === item.receiver.email
-                    ? icons.receive
-                    : icons.send
-                }
-                resizeMode="contain"
-                className="w-9 h-9"
-                tintColor={"#752fce"}
-              />
-            </View>
-            <View>
-              <Text className="text-xl font-psemibold">
-                {user?.email === item.receiver.email
-                  ? senderUsername
-                  : item.receiver.username}
-              </Text>
-              <Text className="text-xs text-gray-700 font-plight">
-                Payment date {formatDateInDay(item.transactionDate)}
-              </Text>
-            </View>
-          </View>
-
-          <Text
-            className={`text-xl font-pregular ${
-              item.status === "pending"
-                ? "text-yellow-700/60"
-                : user?.email === item.receiver.email
-                ? "text-green-700/60"
-                : "text-red-700/60"
-            }`}
-          >
-            {user?.email === item.receiver.email ? "+" : "-"}
-            {FormatMoney(Math.abs(item.amount))} KES
-          </Text>
-        </TouchableOpacity>
-      );
-    }
-  );
 
   return (
     <SafeAreaView>
@@ -129,10 +62,17 @@ const WalletScreen = () => {
         <WalletCard setFilter={setFilter} filter={filter} />
         <FlatList
           data={filteredData}
-          keyExtractor={(item) => item._id}
+          keyExtractor={(item) => item.id}
           contentContainerStyle={{ paddingBottom: 100 }}
           initialNumToRender={10}
-          renderItem={({ item }) => <RenderTransactionItem item={item} />}
+          renderItem={({ item }) => (
+            <TransactionRow
+              item={item}
+              userId={user?.id}
+              dateFormat="day"
+              iconTint="#752fce"
+            />
+          )}
           ListEmptyComponent={
             <EmptyState
               title={"No Transactions yet"}

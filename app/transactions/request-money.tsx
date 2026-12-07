@@ -3,6 +3,8 @@ import Header from "@/components/Header";
 import LoadingOverlay from "@/components/LoadingOverlay";
 import { useAlert } from "@/context/AlertProvider";
 import { Transaction, useAuthStore } from "@/context/store/AuthStore";
+import { parseAmount, sanitizeAmountInput, validateAmount } from "@/utils/amount";
+import { isValidPhone } from "@/utils/phone";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -54,46 +56,36 @@ const RequestMoney = () => {
     setFilteredData(filtered.length ? filtered : sampleData);
   };
 
-  const handleRequestMoney = async () => {
-    const parsedAmount = parseFloat(amount) || 0;
+   const handleRequestMoney = async () => {
+    const parsedAmount = parseAmount(amount);
 
-    if (contact.toString() === "") {
-      showAlert("Error", "Please enter a valid contact number.");
+    if (!isValidPhone(contact)) {
+      showAlert("Error", "Please enter a valid phone number.");
       return;
     }
-    if (parsedAmount <= 0) {
-      showAlert("Error", "Please enter a valid amount.");
+    const amountError = validateAmount(parsedAmount);
+    if (amountError) {
+      showAlert("Error", amountError);
       return;
     }
 
     setSubmitting(true);
-    await requestMoney({ amount: parsedAmount, senderPhone: contact })
-      .then((response) => {
-        if (response.status === "SUCCESS") {
-          handleNavigation({
-            message: response.data.message,
-            transaction: response.data.transaction,
-          });
-          setAmount("");
-          setContact("");
-        } else {
-          showAlert(
-            "Error",
-            response?.message?.message ||
-              "Something went wrong. Please try again.",
-            "Dismiss",
-            "Retry",
-            hideAlert
-          );
-        }
-      })
-      .catch((error) => {
-        console.error("Transaction error:", error);
-        showAlert("Error", "Something went wrong. Please try again.");
-      })
-      .finally(() => {
-        setSubmitting(false);
+    const result = await requestMoney({
+      amount: parsedAmount,
+      senderPhone: contact,
+    });
+    setSubmitting(false);
+
+    if (result.status === "SUCCESS") {
+      handleNavigation({
+        message: result.data.message,
+        transaction: result.data.transaction,
       });
+      setAmount("");
+      setContact("");
+    } else {
+      showAlert("Error", result.message);
+    }
   };
 
   const handleNavigation = ({
@@ -173,12 +165,8 @@ const RequestMoney = () => {
                 className="text-center mx-4 p-4 border-b-2 border-gray-500/30 flex-row font-psemibold text-2xl text-secondary focus:border-gray-500/80"
                 value={amount}
                 placeholder={"0"}
-                onChangeText={(ev) => {
-                  // Only allow numeric input, but keep it as a string until we validate
-                  const numericValue = ev.replace(/[^0-9.]/g, ""); // Allow only numbers and decimal points
-                  setAmount(numericValue);
-                }}
-                keyboardType="numeric"
+                onChangeText={(ev) => setAmount(sanitizeAmountInput(ev))}
+                keyboardType="decimal-pad"
               />
             </View>
 

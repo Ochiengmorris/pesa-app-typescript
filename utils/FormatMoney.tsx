@@ -1,9 +1,10 @@
-const FormatMoney: (amount?: number) => string = (amount) => {
-  if (amount === undefined) {
-    return ""; // Or return "0" or any other default value you prefer
-  }
+const FormatMoney = (amount?: number, decimals = 0): string => {
+  if (amount === undefined) return "";
 
-  return new Intl.NumberFormat("en-US").format(amount);
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: 2,
+  }).format(amount);
 };
 
 export default FormatMoney;

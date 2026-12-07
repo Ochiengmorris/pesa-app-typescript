@@ -1,11 +1,14 @@
-export const formatDate = (dateString: Date | undefined) => {
-  if (!dateString) {
-    return "Invalid Date";
-  }
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) {
-    return "Invalid Date";
-  }
+type DateInput = Date | string | undefined;
+
+const toDate = (value: DateInput): Date | null => {
+  if (!value) return null;
+  const date = new Date(value);
+  return isNaN(date.getTime()) ? null : date;
+};
+
+export const formatDate = (value: DateInput) => {
+  const date = toDate(value);
+  if (!date) return "Invalid Date";
 
   return date.toLocaleString("en-US", {
     year: "numeric",
@@ -17,14 +20,9 @@ export const formatDate = (dateString: Date | undefined) => {
   });
 };
 
-export const formatDateInDay = (dateString: Date | undefined) => {
-  if (!dateString) {
-    return "Invalid Date";
-  }
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) {
-    return "Invalid Date";
-  }
+export const formatDateInDay = (value: DateInput) => {
+  const date = toDate(value);
+  if (!date) return "Invalid Date";
 
   return date.toLocaleString("en-US", {
     weekday: "short",

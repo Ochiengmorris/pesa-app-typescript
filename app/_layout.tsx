@@ -1,6 +1,6 @@
 import { useFonts } from "expo-font";
 import { router, Stack } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "react-native-gesture-handler";
 import "react-native-reanimated";
 
@@ -27,6 +27,7 @@ export const unstable_settings = {
 export default function RootLayout() {
   const { authState, isLoading, isVerified } = useAuthStore();
   const [isAppReady, setIsAppReady] = useState(false);
+    const wasAuthenticated = useRef(false);
 
   // Load the fonts used in the app.
   const [fontsLoaded, fontsError] = useFonts({
@@ -60,11 +61,16 @@ export default function RootLayout() {
     prepareApp();
   }, [fontsLoaded, isLoading]);
 
-  useEffect(() => {
-    if (isAppReady) {
-      if (authState.authenticated) {
-        router.replace(isVerified ? "/home" : "/verify-email");
-      }
+    useEffect(() => {
+    if (!isAppReady) return;
+
+    if (authState.authenticated) {
+      wasAuthenticated.current = true;
+      router.replace(isVerified ? "/home" : "/verify-email");
+    } else if (wasAuthenticated.current) {
+      // The session ended (logout or expired token): back to the landing screen.
+      wasAuthenticated.current = false;
+      router.replace("/");
     }
   }, [isAppReady, authState.authenticated, isVerified]);
 

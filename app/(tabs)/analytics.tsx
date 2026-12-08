@@ -76,7 +76,7 @@ const Analytics = () => {
         </View> */}
       </View>
 
-      <StatusBar backgroundColor="#d9d9d9" style="dark" />
+      <StatusBar style="dark" />
     </SafeAreaView>
   );
 };

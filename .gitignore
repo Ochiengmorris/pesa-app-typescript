@@ -44,4 +44,6 @@ expo-env.d.ts
 # @end expo-cli
 
 eas.json
-google-services.json
+google-services.json/android
+/ios
+/android

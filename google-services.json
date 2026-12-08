@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "665047448776",
+    "project_id": "pesapp2",
+    "storage_bucket": "pesapp2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:665047448776:android:19d4b66eedc64b83ebb9fd",
+        "android_client_info": {
+          "package_name": "com.anonymous.pesaapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZ7LrszdkJkrTbghF4gUA2d-_iI7ZhM9o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:665047448776:android:21559adf32944e40ebb9fd",
+        "android_client_info": {
+          "package_name": "com.johnte.pesaapptypescript"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZ7LrszdkJkrTbghF4gUA2d-_iI7ZhM9o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

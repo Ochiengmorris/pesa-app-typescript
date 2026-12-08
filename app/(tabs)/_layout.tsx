@@ -2,11 +2,11 @@ import { icons } from "@/constants";
 import { usePushNotifications } from "@/hooks/UsePushNotifications";
 import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Image, Text, View } from "react-native";
+import { Image, Text, View, type ColorValue } from "react-native";
 
 type TabIconProps = {
   icon: keyof typeof icons; // Ensures 'icon' matches a key in 'icons' from "@/constants"
-  color: string;
+  color: ColorValue;
   name: string;
   focused: boolean;
 };

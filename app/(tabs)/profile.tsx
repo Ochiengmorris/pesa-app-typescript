@@ -166,7 +166,7 @@ const Profile = () => {
           <Text className="text-lg font-psemibold text-[#dc2626]">Log Out</Text>
         </TouchableOpacity>
       </View>
-      <StatusBar backgroundColor="#d9d9d9" style="dark" />
+      <StatusBar  style="dark" />
     </SafeAreaView>
   );
 };

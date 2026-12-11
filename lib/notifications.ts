@@ -9,7 +9,8 @@ Notifications.setNotificationHandler({
   handleNotification: async () => {
     const signedIn = useAuthStore.getState().authState.authenticated;
     return {
-      shouldShowAlert: signedIn,
+      shouldShowBanner: signedIn,
+      shouldShowList: signedIn,
       shouldPlaySound: signedIn,
       shouldSetBadge: false,
     };
@@ -31,7 +32,7 @@ export async function registerForPushNotificationsAsync(): Promise<
       name: "default",
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#66488d",
+      lightColor: "#F26A0C",
     });
   }
 

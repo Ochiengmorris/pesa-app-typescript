@@ -6,7 +6,7 @@ const TransLayout = () => {
   return (
     <>
       <Stack screenOptions={{ headerShown: false }} />
-      <StatusBar style="dark" backgroundColor="#d9d9d9" />
+      <StatusBar style="dark"  />
     </>
   );
 };

@@ -26,7 +26,7 @@ const VerifyCode = () => {
   const inputRefs = useRef<Array<TextInput | null>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const { seconds, isSending, resend } = useResendCode();
+  const { seconds, isSending, resend } = useResendCode();
 
   const handleResend = async () => {
     const result = await resend();
@@ -35,11 +35,11 @@ const VerifyCode = () => {
       result.message,
       "OK",
       "OK",
-      hideAlert
+      hideAlert,
     );
   };
 
-    const handleChange = (rawText: string, index: number) => {
+  const handleChange = (rawText: string, index: number) => {
     const text = rawText.replace(/\D/g, ""); // digits only
     let newOtp = [...otp];
 
@@ -79,14 +79,14 @@ const VerifyCode = () => {
 
   const handleKeypress = (
     index: number,
-    e: NativeSyntheticEvent<TextInputKeyPressEventData>
+    e: NativeSyntheticEvent<TextInputKeyPressEventData>,
   ) => {
     if (e.nativeEvent.key === "Backspace" && !otp[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
     }
   };
 
-    const handlePressSubmit = async () => {
+  const handlePressSubmit = async () => {
     const verificationCode = otp.join("");
 
     if (verificationCode.length !== 6) {
@@ -95,7 +95,7 @@ const VerifyCode = () => {
         "Please enter the 6-digit verification code",
         "Dismiss",
         "OK",
-        hideAlert
+        hideAlert,
       );
       return;
     }
@@ -140,7 +140,9 @@ const VerifyCode = () => {
                 <TextInput
                   key={index}
                   keyboardType="numeric"
-                  ref={(el) => (inputRefs.current[index] = el)}
+                  ref={(el) => {
+                    inputRefs.current[index] = el;
+                  }}
                   maxLength={1}
                   value={digit}
                   onChangeText={(text) => handleChange(text, index)}
@@ -158,7 +160,7 @@ const VerifyCode = () => {
               />
             </View>
 
-                        <TouchableOpacity
+            <TouchableOpacity
               onPress={handleResend}
               disabled={seconds > 0 || isSending}
               className="mx-4 items-center"
@@ -167,8 +169,8 @@ const VerifyCode = () => {
                 {seconds > 0
                   ? `Resend code in ${seconds}s`
                   : isSending
-                  ? "Sending..."
-                  : "Didn't get a code? Resend"}
+                    ? "Sending..."
+                    : "Didn't get a code? Resend"}
               </Text>
             </TouchableOpacity>
           </ScrollView>

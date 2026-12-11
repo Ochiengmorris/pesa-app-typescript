@@ -82,7 +82,7 @@ const WalletScreen = () => {
           showsVerticalScrollIndicator={false}
         />
 
-        <StatusBar backgroundColor="#d9d9d9" style="dark" />
+        <StatusBar style="dark" />
       </View>
     </SafeAreaView>
   );

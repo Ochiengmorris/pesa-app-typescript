@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const Success = () => {
   const { transaction, message } = useLocalSearchParams();
-  const parsedTransaction = JSON.parse(transaction.toString());
+  const parsedTransaction = JSON.parse(transaction ? transaction.toString() : "{}");
 
   return (
     <>
@@ -95,7 +95,7 @@ const Success = () => {
           </View>
         </View>
       </SafeAreaView>
-      <StatusBar backgroundColor="#d9d9d9" style="dark" />
+      <StatusBar  style="dark" />
     </>
   );
 };

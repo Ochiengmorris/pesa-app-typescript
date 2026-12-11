@@ -6,7 +6,6 @@ import {
   FlatList,
   Image,
   RefreshControl,
-  SafeAreaView,
   Text,
   TouchableOpacity,
   View,
@@ -18,6 +17,7 @@ import { icons } from "../../constants";
 
 import { formatDate } from "../../utils/FormatDate";
 import TransactionRow from "@/components/TransactionRow";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const AllTransactions = () => {
   const { user, fetchData, transactions } = useAuthStore();
@@ -26,8 +26,8 @@ const AllTransactions = () => {
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction>();
 
     const { open } = useLocalSearchParams<{ open?: string }>();
-  const handledOpen = useRef<string>();
-  const refreshedFor = useRef<string>();
+  const handledOpen = useRef<string | undefined>(undefined);
+const refreshedFor = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (!open || handledOpen.current === open) return;
@@ -62,7 +62,7 @@ const AllTransactions = () => {
   };
 
   return (
-    <SafeAreaView>
+    <SafeAreaView className="bg-primary flex-1">
       <View className="bg-primary h-full pt-8">
         <Header name={"All Transactions"} to={() => router.back()} />
 

@@ -55,25 +55,7 @@ const Analytics = () => {
           </Text>
         </View>
 
-        {/* <View className="flex flex-row items-center gap-2 justify-center">
-          <TouchableOpacity>
-            <Text className="text-3xl font-psemibold">{"<"}</Text>
-          </TouchableOpacity>
-          <Text className="font-psemibold">Jan 2024</Text>
-          <TouchableOpacity>
-            <Text className="text-3xl font-psemibold">{">"}</Text>
-          </TouchableOpacity>
-        </View>
-        <BarChartComponent data={filteredData} />
-
-        <View className="mx-5 my-1 flex flex-row justify-between">
-          <Text className="text-lg font-psemibold"> Number of bills: 8</Text>
-          <TouchableOpacity>
-            <Text className="text-secondary font-psemibold">
-              Total bills: KES 2650
-            </Text>
-          </TouchableOpacity>
-        </View> */}
+       
       </View>
 
       <StatusBar style="dark" />
